@@ -83,6 +83,24 @@ val SARIDANA_BRIDGE_JS: String = """
 })();
 """.trimIndent()
 
+/** What the Saridana page does with a navigation. */
+enum class SaridanaNavigation { Stay, Browser, Block }
+
+/**
+ * Saridana's own pages, and redirects (a signing provider's hand-off, as in the web's iframe), stay
+ * in the page; a link the user taps to another website opens in the browser; anything that is not
+ * a website (intent://, file:, javascript:) is blocked.
+ */
+fun saridanaNavigation(target: String, saridanaUrl: String, userTap: Boolean): SaridanaNavigation {
+    if (sameOrigin(target, saridanaUrl)) return SaridanaNavigation.Stay
+    val scheme = origin(target)?.first
+    if (scheme != "https" && scheme != "http") return SaridanaNavigation.Block
+    return if (userTap) SaridanaNavigation.Browser else SaridanaNavigation.Stay
+}
+
+/** Camera and microphone go only to the Saridana page itself (web: the iframe's `allow`, which covers its src origin). */
+fun saridanaMayCapture(requestOrigin: String?, saridanaUrl: String): Boolean = sameOrigin(requestOrigin, saridanaUrl)
+
 /** "scheme://host[:port]" of the Saridana page, the origin rule of the bridge script; null if malformed. */
 fun saridanaOriginRule(url: String): String? {
     val (scheme, host, port) = origin(url) ?: return null

@@ -56,4 +56,39 @@ class SaridanaTest {
         assertNull(saridanaOriginRule("not a url"))
         assertNull(saridanaOriginRule("https://bad host/x"))
     }
+
+    private val page = "https://s.example/open?a=1"
+
+    @Test
+    fun `a saridana address stays in the page`() {
+        assertEquals(SaridanaNavigation.Stay, saridanaNavigation("https://s.example/next", page, userTap = true))
+        assertEquals(SaridanaNavigation.Stay, saridanaNavigation("https://S.example:443/x", page, userTap = false))
+    }
+
+    @Test
+    fun `a tapped link to another site opens in the browser`() {
+        assertEquals(SaridanaNavigation.Browser, saridanaNavigation("https://other.example/x", page, userTap = true))
+        assertEquals(SaridanaNavigation.Browser, saridanaNavigation("http://other.example/x", page, userTap = true))
+    }
+
+    @Test
+    fun `a redirect to another site stays in the page`() {
+        assertEquals(SaridanaNavigation.Stay, saridanaNavigation("https://sign.example/x", page, userTap = false))
+    }
+
+    @Test
+    fun `an address that is not a website is blocked`() {
+        assertEquals(SaridanaNavigation.Block, saridanaNavigation("intent://x#Intent;scheme=y;end", page, userTap = true))
+        assertEquals(SaridanaNavigation.Block, saridanaNavigation("file:///data/x", page, userTap = false))
+        assertEquals(SaridanaNavigation.Block, saridanaNavigation("javascript:alert(1)", page, userTap = true))
+        assertEquals(SaridanaNavigation.Block, saridanaNavigation("not a url", page, userTap = true))
+    }
+
+    @Test
+    fun `only the saridana page gets the camera and microphone`() {
+        assertTrue(saridanaMayCapture("https://s.example/", page))
+        assertFalse(saridanaMayCapture("https://other.example/", page))
+        assertFalse(saridanaMayCapture("http://s.example/", page))
+        assertFalse(saridanaMayCapture(null, page))
+    }
 }

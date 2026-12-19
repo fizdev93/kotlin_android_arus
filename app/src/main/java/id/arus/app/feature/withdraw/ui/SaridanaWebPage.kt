@@ -2,14 +2,18 @@ package id.arus.app.feature.withdraw.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -63,7 +67,10 @@ import id.arus.app.core.ui.theme.ArusColors
 import id.arus.app.feature.withdraw.SARIDANA_BRIDGE_JS
 import id.arus.app.feature.withdraw.SARIDANA_BRIDGE_NAME
 import id.arus.app.feature.withdraw.SaridanaEvent
+import id.arus.app.feature.withdraw.SaridanaNavigation
 import id.arus.app.feature.withdraw.saridanaEvent
+import id.arus.app.feature.withdraw.saridanaMayCapture
+import id.arus.app.feature.withdraw.saridanaNavigation
 import id.arus.app.feature.withdraw.sameOrigin
 import id.arus.app.feature.withdraw.saridanaOriginRule
 
@@ -172,6 +179,19 @@ private fun SaridanaWebView(
                 WebViewCompat.addDocumentStartJavaScript(this, SARIDANA_BRIDGE_JS, setOf(originRule!!))
             }
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val target = request.url.toString()
+                    val userTap = request.isForMainFrame && request.hasGesture() && !request.isRedirect
+                    return when (saridanaNavigation(target, url, userTap)) {
+                        SaridanaNavigation.Stay -> false
+                        SaridanaNavigation.Browser -> {
+                            openInBrowser(context, request.url)
+                            true
+                        }
+                        SaridanaNavigation.Block -> true
+                    }
+                }
+
                 override fun onPageStarted(view: WebView, pageUrl: String?, favicon: Bitmap?) {
                     if (!documentStart && sameOrigin(pageUrl, url)) view.evaluateJavascript(SARIDANA_BRIDGE_JS, null)
                 }
@@ -183,6 +203,10 @@ private fun SaridanaWebView(
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) {
+                    if (!saridanaMayCapture(request.origin?.toString(), url)) {
+                        request.deny()
+                        return
+                    }
                     val needed = request.resources.mapNotNull(::androidPermission)
                     val missing = needed.filter {
                         ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
@@ -209,6 +233,16 @@ private fun SaridanaWebView(
     }
 
     AndroidView(factory = { webView }, modifier = modifier)
+}
+
+/** Opens [uri] in a browser; nothing happens if the phone has none. */
+private fun openInBrowser(context: Context, uri: Uri) {
+    val intent = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        // No app can open it: the page simply stays where it is.
+    }
 }
 
 /** Grants the camera / microphone the user allowed; the rest of the request is refused. */
