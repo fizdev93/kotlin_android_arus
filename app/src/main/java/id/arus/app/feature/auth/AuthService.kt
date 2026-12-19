@@ -9,6 +9,7 @@ import id.arus.app.core.network.truthyOrNull
 import id.arus.app.core.network.unwrap
 import id.arus.app.core.push.PushTokenSource
 import id.arus.app.core.session.SessionStore
+import id.arus.app.core.web.WebSessionData
 import id.arus.app.feature.account.AccountApi
 import id.arus.app.feature.account.AccountInfo
 import java.io.IOException
@@ -23,6 +24,7 @@ class AuthService @Inject constructor(
     private val sessionStore: SessionStore,
     private val cookieJar: PersistentCookieJar,
     private val pushTokens: PushTokenSource = PushTokenSource.None,
+    private val webSessionData: WebSessionData = WebSessionData.None,
 ) {
 
     /**
@@ -196,6 +198,7 @@ class AuthService @Inject constructor(
         cookieJar.clear()
         sessionStore.clear()
         pushTokens.delete() // The next user of this device must not get this one's notifications.
+        webSessionData.clear() // Nor be logged in to the Saridana pages.
     }
 
     /** Constants the screens use too. */

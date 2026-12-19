@@ -6,6 +6,7 @@ import id.arus.app.core.network.cookie.InMemoryCookieStore
 import id.arus.app.core.network.cookie.PersistentCookieJar
 import id.arus.app.core.push.FakePushTokenSource
 import id.arus.app.core.session.SessionStore
+import id.arus.app.core.web.FakeWebSessionData
 import id.arus.app.feature.account.AccountApiBody
 import id.arus.app.feature.account.AccountInfo
 import kotlinx.coroutines.flow.first
@@ -261,5 +262,21 @@ class AuthServiceTest {
         val withPush = AuthService(api, accountApi, sessionStore, cookieJar, tokens)
         withPush.logout()
         assertEquals(1, tokens.deletes)
+    }
+
+    @Test
+    fun `logout clears the in-app web pages' login`() = runTest {
+        val webData = FakeWebSessionData()
+        val withWeb = AuthService(api, accountApi, sessionStore, cookieJar, webSessionData = webData)
+        withWeb.logout()
+        assertEquals(1, webData.clears)
+    }
+
+    @Test
+    fun `a local session clear also clears the in-app web pages' login`() = runTest {
+        val webData = FakeWebSessionData()
+        val withWeb = AuthService(api, accountApi, sessionStore, cookieJar, webSessionData = webData)
+        withWeb.clearLocalSession()
+        assertEquals(1, webData.clears)
     }
 }
