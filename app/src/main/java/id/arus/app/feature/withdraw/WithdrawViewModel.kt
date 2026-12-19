@@ -168,7 +168,7 @@ class WithdrawViewModel @Inject constructor(
     /** Closing the "Konfirmasi Tarik Gaji" sheet drops the inquiry (web: resetFlow). */
     fun onOverviewDismiss() {
         lastApply = null
-        uiState.update { it.copy(step = WithdrawStep.Form, inquiry = null, pin = "") }
+        uiState.update { it.copy(step = WithdrawStep.Form, inquiry = null, pin = "", notice = null) }
     }
 
     /** "Tarik Dana" on the sheet: the terms, or the Saridana page already prepared (web: onWithDraw). */
@@ -200,7 +200,7 @@ class WithdrawViewModel @Inject constructor(
             pinDismissed = true
             return
         }
-        uiState.update { it.copy(step = WithdrawStep.Overview, pin = "") }
+        uiState.update { it.copy(step = WithdrawStep.Overview, pin = "", notice = null) }
     }
 
     /** web: validatePIN — the backend's apply never checks the PIN, so apply only after pin/check. */
@@ -238,7 +238,7 @@ class WithdrawViewModel @Inject constructor(
     private fun leavePinIfDismissed() {
         if (!pinDismissed) return
         pinDismissed = false
-        uiState.update { it.copy(step = WithdrawStep.Overview, pin = "") }
+        uiState.update { it.copy(step = WithdrawStep.Overview, pin = "", notice = null) }
     }
 
     /** "Lihat Status Transaksi". */

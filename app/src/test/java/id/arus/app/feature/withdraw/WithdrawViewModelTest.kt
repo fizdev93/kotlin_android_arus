@@ -439,6 +439,42 @@ class WithdrawViewModelTest {
     }
 
     @Test
+    fun `closing the pin sheet after a wrong pin clears the message`() = runTest(dispatcher) {
+        api.pinCheck = { httpError(403) }
+        val vm = atPin()
+        vm.onPinChange("111111")
+        vm.submitPin()
+        advanceUntilIdle()
+        vm.onPinDismiss()
+        assertEquals(WithdrawStep.Overview, vm.state.value.step)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `a pin sheet closed during a wrong pin check clears the message`() = runTest(dispatcher) {
+        api.pinCheck = { httpError(403) }
+        val vm = atPin()
+        vm.onPinChange("111111")
+        vm.submitPin()
+        vm.onPinDismiss()
+        advanceUntilIdle()
+        assertEquals(WithdrawStep.Overview, vm.state.value.step)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun `closing the confirmation sheet clears its message`() = runTest(dispatcher) {
+        api.pinCheck = { httpError(403) }
+        val vm = atPin()
+        vm.onPinChange("111111")
+        vm.submitPin()
+        advanceUntilIdle()
+        vm.onOverviewDismiss()
+        assertEquals(WithdrawStep.Form, vm.state.value.step)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
     fun `another pin error shows its message`() = runTest(dispatcher) {
         api.pinCheck = { httpError(500, """{"error_message":"Server sibuk"}""") }
         val vm = atPin()
